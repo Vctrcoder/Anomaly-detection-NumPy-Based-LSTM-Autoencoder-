@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetGuard— LSTM Anomaly Detection Dashboard</title>
+  <meta name="description"
+    content="Real-time IoT network traffic anomaly detection powered by an LSTM Autoencoder trained on CIC-IoT 2023." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+
+  <!-- ═══════════════════════  ANIMATED BACKGROUND  ═══════════════════════ -->
+  <div class="bg-grid"></div>
+  <div class="bg-orb orb1"></div>
+  <div class="bg-orb orb2"></div>
+  <div class="bg-orb orb3"></div>
+
+  <!-- ═══════════════════════════════  APP  ═══════════════════════════════ -->
+  <div class="app">
+
+    <!-- ── HEADER ─────────────────────────────────────────────────────── -->
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+            <polygon points="16,2 30,26 2,26" fill="none" stroke="url(#grad1)" stroke-width="2" />
+            <circle cx="16" cy="18" r="4" fill="url(#grad1)" />
+            <defs>
+              <linearGradient id="grad1" x1="0" y1="0" x2="32" y2="32">
+                <stop offset="0%" stop-color="#00d4ff" />
+                <stop offset="100%" stop-color="#7c3aed" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="logo-text">NetGuard</span>
+        </div>
+        <div class="breadcrumb">LSTM Autoencoder · CIC-IoT 2023</div>
+      </div>
+
+      <div class="header-center">
+        <div id="statusBadge" class="status-badge status-idle">
+          <span class="status-dot"></span>
+          <span id="statusText">Initialising …</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="clock-block">
+          <div id="liveClock" class="clock">--:--:--</div>
+          <div id="liveDate" class="clock-date">Loading …</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ── KPI CARDS ──────────────────────────────────────────────────── -->
+    <section class="kpi-row">
+      <div class="kpi-card" id="kpiAccuracy">
+        <div class="kpi-icon kpi-acc">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-label">Accuracy</div>
+          <div class="kpi-value" id="valAccuracy">—</div>
+          <div class="kpi-bar">
+            <div class="kpi-fill" id="barAccuracy" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-card" id="kpiPrecision">
+        <div class="kpi-icon kpi-prec">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" />
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-label">Precision</div>
+          <div class="kpi-value" id="valPrecision">—</div>
+          <div class="kpi-bar">
+            <div class="kpi-fill" id="barPrecision" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-card" id="kpiRecall">
+        <div class="kpi-icon kpi-rec">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10" />
+            <polyline points="1 20 1 14 7 14" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-label">Recall</div>
+          <div class="kpi-value" id="valRecall">—</div>
+          <div class="kpi-bar">
+            <div class="kpi-fill" id="barRecall" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-card" id="kpiF1">
+        <div class="kpi-icon kpi-f1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon
+              points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-label">F1-Score</div>
+          <div class="kpi-value" id="valF1">—</div>
+          <div class="kpi-bar">
+            <div class="kpi-fill" id="barF1" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-live">
+        <div class="kpi-icon kpi-total">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+          </svg>
+        </div>
+        <div class="kpi-body">
+          <div class="kpi-label">Analysed</div>
+          <div class="kpi-value" id="valTotal">0</div>
+          <div class="kpi-sub"><span id="valNormal" class="green">0 Normal</span> · <span id="valAnomalyCount"
+              class="red">0 Anomaly</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── MAIN GRID ──────────────────────────────────────────────────── -->
+    <div class="main-grid">
+
+      <!-- ── RECONSTRUCTION ERROR CHART (left 2/3) ──────────────────── -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="card-icon">📡</span> Live Reconstruction Error
+          </div>
+          <div class="chart-legend">
+            <span class="legend-dot" style="background:#00d4ff"></span> Error
+            <span class="legend-dot" style="background:#ff4757;margin-left:12px"></span> Threshold
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="errorChart"></canvas>
+        </div>
+      </div>
+
+      <!-- ── DONUT CHART (right 1/3) ────────────────────────────────── -->
+      <div class="card donut-card">
+        <div class="card-header">
+          <div class="card-title">Traffic Mix</div>
+        </div>
+        <div class="donut-wrap">
+          <canvas id="donutChart"></canvas>
+          <div class="donut-center">
+            <div id="donutPct" class="donut-pct">0%</div>
+            <div class="donut-lbl">anomaly</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ANOMALY LOG (left 2/3) ─────────────────────────────────── -->
+      <div class="card log-card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-icon">🚨</span> Live Event Log</div>
+          <button class="btn-ghost" id="btnClearLog">Clear</button>
+        </div>
+        <div class="table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Src IP</th>
+                <th>Dst IP</th>
+                <th>Protocol</th>
+                <th>Type</th>
+                <th>Recon. Error</th>
+                <th>Severity</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── CONTROLS (right 1/3) ───────────────────────────────────── -->
+      <div class="card ctrl-card">
+        <div class="card-header">
+          <div class="card-title"><span class="card-icon">🎛️</span> Detection Engine Controls</div>
+        </div>
+        <div class="ctrl-body">
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Simulation Speed</label>
+            <div class="speed-row">
+              <input type="range" id="speedSlider" min="0.5" max="5" step="0.5" value="1" class="slider" />
+              <span class="speed-val" id="speedVal">1 ev/s</span>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Simulation</label>
+            <div class="btn-row">
+              <button class="btn-primary" id="btnStart">▶ Start</button>
+              <button class="btn-danger" id="btnStop" disabled>⏹ Stop</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Inject Anomaly Event</label>
+            <div class="btn-row">
+              <button class="btn-warning" id="btnInject">⚡ Inject ×5</button>
+            </div>
+            <p class="ctrl-hint">Forces 5 anomalous sequences into the stream</p>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Manual Dataset Scan</label>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <input type="file" id="fileDataset" accept=".csv" style="font-size:11px; color:var(--text-dim)" />
+              <button class="btn-primary" id="btnScanDataset">🔍 Scan Dataset</button>
+            </div>
+            <p class="ctrl-hint">Upload a CSV dataset to bypass simulation and scan entire file instantly.</p>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Session Statistics</label>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="stat-v" id="sTotal">0</div>
+                <div class="stat-l">Total</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-v green" id="sNormal">0</div>
+                <div class="stat-l">Normal</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-v red" id="sAnomaly">0</div>
+                <div class="stat-l">Anomaly</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-v cyan" id="sRate">0</div>
+                <div class="stat-l">ev/s</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="ctrl-group">
+            <label class="ctrl-label">Model Info</label>
+            <div class="info-list" id="modelInfo">
+              <div class="info-row"><span>Architecture</span><span class="mono">LSTM Autoencoder</span></div>
+              <div class="info-row"><span>Dataset</span><span class="mono">CIC-IoT 2023</span></div>
+              <div class="info-row"><span>Threshold</span><span class="mono" id="threshVal">—</span></div>
+              <div class="info-row"><span>Features</span><span class="mono" id="featCount">—</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div><!-- /main-grid -->
+  </div><!-- /app -->
+
+  <script src="/static/app.js"></script>
+</body>
+
+</html>
